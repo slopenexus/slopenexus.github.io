@@ -1,0 +1,11 @@
+{
+"TOTAL_MEMORY": 268435456,
+"dataUrl": "slope_v1.data.unityweb",
+"wasmCodeUrl": "slope_v1.wasm.code.unityweb",
+"wasmFrameworkUrl": "slope_v1.wasm.framework.unityweb",
+"asmCodeUrl": "slope_v1.asm.code.unityweb",
+"asmMemoryUrl": "slope_v1.asm.memory.unityweb",
+"asmFrameworkUrl": "slope_v1.asm.framework.unityweb",
+"splashScreenStyle": "Dark",
+"backgroundColor": "#231F20"
+}

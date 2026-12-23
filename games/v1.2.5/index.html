@@ -1,113 +1,49 @@
-<!DOCTYPE html>
-<html lang="en-us">
-  <head>
-    <script>
-      //custom ad implementation (no ads)
-      window.showNextAd = () => {}
-      //make fullscreen
-      setInterval(() => {
-        let canvas = document.getElementById("unity-canvas")
-        if (!canvas) return
-        canvas.style.width = "100%"
-        canvas.style.height = "100%"
-      }, 100)
-    </script>
-    <meta charset="utf-8">
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>Unity WebGL Player | Slope</title>
-    
-    <link rel="stylesheet" href="TemplateData/style.css">
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Slope v1.2.5</title>
+  <style>html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; } canvas { display: block; width: 100%; height: 100%; }</style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+  <script src="Build/SlopeBuild.loader.js"></script>
   <script>
-  (() => {
-    var o;
-    window.self !== window.top && window.addEventListener("keydown", (function (w) {
-      o[w.code] && w.preventDefault()
+    var gameInstance;
+    function showNextAd() {
+      console.info("Skipping host-site interstitial ad in this standalone player.");
     }
-    ), !(o = {
-      Space: !0,
-      ArrowUp: !0,
-      ArrowDown: !0,
-      ArrowLeft: !0,
-      ArrowRight: !0
-    }))
-  }
-  )();
-  </script></head>
-  <body>
-    <div id="unity-container" class="unity-desktop">
-      <canvas id="unity-canvas" width=960 height=600></canvas>
-      <div id="unity-loading-bar">
-        <div id="unity-logo"></div>
-        <div id="unity-progress-bar-empty">
-          <div id="unity-progress-bar-full"></div>
-        </div>
-      </div>
-      <div id="unity-mobile-warning">
-      <div id="unity-footer">
-        <div id="unity-webgl-logo" style="display:none"></div>
-        <div id="unity-fullscreen-button" style="display:none"></div>
-        <div id="unity-build-title" style="display:none">Slope</div>
-      </div>
-    </div>
-    <script>
-      var buildUrl = "Build";
-      var loaderUrl = buildUrl + "/SlopeBuild.loader.js";
-      var config = {
-        dataUrl: buildUrl + "/SlopeBuild.data",
-        frameworkUrl: buildUrl + "/SlopeBuild.framework.js",
-        codeUrl: buildUrl + "/SlopeBuild.wasm",
-        streamingAssetsUrl: "StreamingAssets",
-        companyName: "Y8",
-        productName: "Slope",
-        productVersion: "1.2",
-      };
-
-      var container = document.querySelector("#unity-container");
-      var canvas = document.querySelector("#unity-canvas");
-      var loadingBar = document.querySelector("#unity-loading-bar");
-      var progressBarFull = document.querySelector("#unity-progress-bar-full");
-      var fullscreenButton = document.querySelector("#unity-fullscreen-button");
-      var mobileWarning = document.querySelector("#unity-mobile-warning");
-
-      // By default Unity keeps WebGL canvas render target size matched with
-      // the DOM size of the canvas element (scaled by window.devicePixelRatio)
-      // Set this to false if you want to decouple this synchronization from
-      // happening inside the engine, and you would instead like to size up
-      // the canvas DOM size and WebGL render target sizes yourself.
-      // config.matchWebGLToCanvasSize = false;
-
-      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
-        container.className = "unity-mobile";
-        // Avoid draining fillrate performance on mobile devices,
-        // and default/override low DPI mode on mobile browsers.
-        config.devicePixelRatio = 1;
-        mobileWarning.style.display = "block";
-        setTimeout(() => {
-          mobileWarning.style.display = "none";
-        }, 5000);
-      } else {
-        canvas.style.width = "960px";
-        canvas.style.height = "600px";
+    async function startGame() {
+      var urls = [];
+      async function assetUrl(path, type) {
+        var response = await fetch(path);
+        if (!response.ok) throw new Error("Failed to load " + path + ": HTTP " + response.status);
+        var bytes = new Uint8Array(await response.arrayBuffer());
+        var blob = new Blob([bytes], { type: type });
+        // Some servers decode gzip automatically; plain static servers do not.
+        if (bytes[0] === 31 && bytes[1] === 139) {
+          blob = new Blob([await new Response(blob.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()], { type: type });
+        }
+        var url = URL.createObjectURL(blob);
+        urls.push(url);
+        return url;
       }
-      loadingBar.style.display = "block";
-	  var myGameInstance = null;
-      var script = document.createElement("script");
-      script.src = loaderUrl;
-      script.onload = () => {
-        createUnityInstance(canvas, config, (progress) => {
-          progressBarFull.style.width = 100 * progress + "%";
-        }).then((unityInstance) => {
-		  myGameInstance = unityInstance;
-          loadingBar.style.display = "none";
-          fullscreenButton.onclick = () => {
-            unityInstance.SetFullscreen(1);
-          };
-        }).catch((message) => {
-          alert(message);
+      try {
+        gameInstance = await createUnityInstance(document.getElementById("canvas"), {
+          dataUrl: await assetUrl("Build/SlopeBuild.data.gz", "application/octet-stream"),
+          frameworkUrl: await assetUrl("Build/SlopeBuild.framework.js.gz", "text/javascript"),
+          codeUrl: "Build/SlopeBuild.wasm.wasm",
+          companyName: "Slope",
+          productName: "Slope",
+          productVersion: "v1.2.5"
         });
-      };
-      document.body.appendChild(script);
-    </script>
-    <script src="../JavaScript/Touchscreen.js"></script>
-  </body>
+      } finally {
+        urls.forEach(function (url) { URL.revokeObjectURL(url); });
+      }
+    }
+    startGame().catch(function (error) { console.error(error); alert("Failed to load Slope: " + error); });
+  </script>
+  <script src="../touchscreen.js"></script>
+</body>
 </html>

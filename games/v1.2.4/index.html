@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Slope v1.2.4</title>
+  <style>html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; } canvas { display: block; width: 100%; height: 100%; }</style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+  <script src="Build/SlopeBuild.loader.js"></script>
+  <script>
+    var gameInstance;
+    function showNextAd() {
+      console.info("Skipping host-site interstitial ad in this standalone player.");
+    }
+    async function startGame() {
+      var urls = [];
+      async function assetUrl(path, type) {
+        var response = await fetch(path);
+        if (!response.ok) throw new Error("Failed to load " + path + ": HTTP " + response.status);
+        var bytes = new Uint8Array(await response.arrayBuffer());
+        var blob = new Blob([bytes], { type: type });
+        // Some servers decode gzip automatically; plain static servers do not.
+        if (bytes[0] === 31 && bytes[1] === 139) {
+          blob = new Blob([await new Response(blob.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()], { type: type });
+        }
+        var url = URL.createObjectURL(blob);
+        urls.push(url);
+        return url;
+      }
+      try {
+        gameInstance = await createUnityInstance(document.getElementById("canvas"), {
+          dataUrl: await assetUrl("Build/SlopeBuild.data.gz", "application/octet-stream"),
+          frameworkUrl: await assetUrl("Build/SlopeBuild.framework.js.gz", "text/javascript"),
+          codeUrl: "Build/SlopeBuild.wasm.wasm",
+          companyName: "Slope",
+          productName: "Slope",
+          productVersion: "v1.2.4"
+        });
+      } finally {
+        urls.forEach(function (url) { URL.revokeObjectURL(url); });
+      }
+    }
+    startGame().catch(function (error) { console.error(error); alert("Failed to load Slope: " + error); });
+  </script>
+  <script src="../touchscreen.js"></script>
+</body>
+</html>
